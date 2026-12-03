@@ -22,6 +22,7 @@ Click a section to jump to it. Each week is collapsible.
 - [About the project](#about-the-project) · [Dataset](#dataset-at-a-glance) · [Data model](#data-model)
 - [Roadmap](#roadmap)
 - [Week 1](#week-1) · [Week 2](#week-2) · [Week 3](#week-3) · [Week 4](#week-4) · [Week 5](#week-5)
+- [Week 6](#week-6) · [Week 7](#week-7) · [Week 8](#week-8)
 - [KPIs](#key-kpis) · [Quick start](#quick-start) · [Repository](#repository-structure)
 
 ## About the project
@@ -40,16 +41,17 @@ The project covers supplier performance, inventory optimisation, warehouse opera
 |---|---|
 | Time period | 2019 – 2024 |
 | Customers | 500 |
-| Suppliers | 8 |
+| Suppliers | 8 (all in China) |
 | Products (SKUs) | 30 |
 | Warehouses (branches) | 6 |
-| Purchase orders | 24,000 |
+| Purchase orders | 24,000 (21,630 received, 2,370 cancelled) |
+| Sales orders | 19,999 (18,033 delivered, 1,967 cancelled) |
 
 <div align="center">
-<img src="assets/po_status.svg" alt="Purchase orders received vs pending" width="760"/>
+<img src="assets/po_status.svg" alt="Purchase orders received vs cancelled" width="760"/>
 </div>
 
-> **Data note:** 2,370 purchase orders (9.9%) have no received date yet. They are flagged as *pending* and left blank, not filled in. The validation checks are recorded in `week-01/docs/validation_log.csv` and `week-02/docs/validation_checks.csv`.
+> **Data note:** 2,370 purchase orders (9.9%) have no received date because they are **cancelled**. They are left blank, not filled in. The validation checks are recorded in `week-01/docs/validation_log.csv` and `week-02/docs/validation_checks.csv`.
 
 <div align="center">
 <img src="assets/movement_mix.svg" alt="Stock movement mix" width="760"/>
@@ -76,18 +78,18 @@ erDiagram
 ## Roadmap
 
 <div align="center">
-<img src="assets/roadmap_progress_animated.svg" alt="Animated roadmap progress: 4 of 12 weeks complete" width="760"/>
+<img src="assets/roadmap_progress_animated.svg" alt="Animated roadmap progress: 7 of 12 weeks complete" width="760"/>
 </div>
 
 - [x] Week 1 — Dataset exploration and exploratory data analysis (submitted)
-- [ ] Week 2 — Data cleaning and missing-value treatment (ready to submit)
+- [x] Week 2 — Data cleaning and missing-value treatment (complete; 25 of 25 validation checks pass)
 - [x] Week 3 — SQL database design and data validation (built; SQL Server run pending)
 - [x] Week 4 — Product performance and stock health (complete; overstock result pending verification)
 - [x] Week 5 — Inventory turnover, stock aging, and branch analysis (complete; aging is approximate)
-- [ ] Week 6 — Warehouse space utilisation and throughput
-- [ ] Week 7 — Supplier and customer analytics
-- [ ] Week 8 — Demand forecasting
-- [ ] Week 9 — Inventory optimisation models *(on hold: stock unit to be confirmed)*
+- [x] Week 6 — Warehouse throughput, space utilisation, and overstock flags (complete; stock-based results provisional)
+- [x] Week 7 — Supplier and customer analytics (complete; received dates match expected dates for 80.4% of POs)
+- [x] Week 8 — Demand forecasting and supplier risk (complete; forecasts are one-step-ahead)
+- [ ] Week 9 — Stockout risk, reorder points, and safety stock *(on hold: stock unit to be confirmed)*
 - [ ] Week 10 — KPI dashboard development in Power BI
 - [ ] Week 11 — Model evaluation and business recommendations
 - [ ] Week 12 — Final report, documentation, and deployment
@@ -113,7 +115,7 @@ erDiagram
 - Draft data dictionary for the 12 source tables
 
 ### Key findings (from the real data run)
-- 2,370 of 24,000 purchase orders (9.9%) are pending, with no received date.
+- 2,370 of 24,000 purchase orders (9.9%) are cancelled, with no received date.
 - 393 invoice rows share 197 invoice IDs, so their payments cannot be matched to a single invoice. 403 payment rows also share payment IDs. Both are excluded from payment measures and listed in the validation log.
 - Stock reconciles within 1% for all 180 product-branch pairs, but only 1 matches exactly (median gap 66 units). Current stock is 88,853 to 121,013 units per pair while the largest ledger movement is 300, so the unit of measure needs confirming with CadetX.
 
@@ -143,7 +145,7 @@ erDiagram
 Week 2 cleans the 12 source tables, handles the one column with missing values, checks the cleaned data, and builds one analytical dataset with one row per product and branch (180 rows, 18 columns).
 
 ### Missing values
-The only column with blanks is `purchase_orders.received_date`: 2,370 blank cells, all for pending purchase orders. The blanks are kept, not filled in, and pending orders are excluded from delivery and lead-time measures.
+The only column with blanks is `purchase_orders.received_date`: 2,370 blank cells, all for cancelled purchase orders. The blanks are kept, not filled in, and cancelled orders are excluded from delivery and lead-time measures.
 
 ### Cleaning rules applied in code
 - Extra spaces removed from text; dates converted to real dates (no failures).
@@ -265,26 +267,145 @@ Because of the ledger inconsistencies above, the aging percentages are estimates
 
 </details>
 
+<a id="week-6"></a>
+<details open>
+<summary><h2 style="display:inline">Week 6: Warehouse throughput, space utilisation, and overstock flags</h2></summary>
+
+
+### Summary
+Week 6 measures how much each branch sells, how floor space compares with stock, and flags overstock and understock. Throughput is confirmed. Stock-based results depend on the stock unit, which CadetX has not yet confirmed, so they are marked provisional.
+
+### Results
+- **Throughput (confirmed):** the six branches sell 15,578 units a month on average, 1,121,633 units over 72 months.
+  - Highest: CHN001 at 3,211 a month. Lowest: HYD001 at 2,130 a month.
+  - Out-to-in ratio: 5.5%.
+- **Space vs stock (confirmed, unit-free):** floor space share ranges from 13.2% to 20.0%, while stock share ranges only from 16.2% to 17.0%. KOL001 holds more stock than its space share; DEL001 holds the most space relative to its stock.
+- **Stock vs designed maximum (provisional):** current stock is about 333 times `max_stock`.
+- **Overstock and understock (provisional):** all 180 product-branch pairs are flagged overstock, with none understock. Median days of cover is 38,170.
+
+<div align="center">
+<img src="assets/throughput_animated.svg" alt="Animated bars: throughput by branch" width="760"/>
+</div>
+
+### Open flag: stock unit
+Total receipts (IN) are about 20.2 million units against 1.1 million sold, and about 95% of received units are still on hand. The stock side is internally consistent with the ledger, so the likely cause is the unit of receipts or a duplication issue. Stock-based results stay provisional until CadetX confirms the unit.
+
+### Week 6 outputs
+
+| File | What it contains |
+|---|---|
+| `week-06/README.md` | Method, results, and limitations |
+| `week-06/results.md` | Results summary, confirmed and provisional |
+| `week-06/output/week6_throughput_by_branch.csv` | Monthly throughput per branch |
+| `week-06/output/week6_space_utilisation.csv` | Space share, stock share, and utilisation per branch |
+| `week-06/output/week6_overstock_understock_flags.csv` | Stock flags per product and branch (provisional) |
+| `week-06/output/week6_kpis.csv` | KPI summary with confirmed and provisional status |
+
+</details>
+
+<a id="week-7"></a>
+<details open>
+<summary><h2 style="display:inline">Week 7: Supplier and customer analytics</h2></summary>
+
+
+### Summary
+Week 7 measures supplier contribution, reliability, and cost, and summarises customer purchase behaviour. Only received purchase orders and delivered sales orders are used.
+
+### Results
+- **Supplier contribution:** the eight suppliers (all in China) each hold between 12.1% and 12.9% of received purchase value (312 billion). No supplier dependency.
+- **Supplier on-time rate:** 84.2% to 85.3%, a narrow spread. Timeliness does not separate suppliers.
+- **Received on expected date:** 80.4% of received POs, with days late ranging from -3 to +7. Actual lead time equals quoted lead time for every supplier, so the dates look derived from the quoted lead time.
+- **Cost per unit:** from 13,671 (Guangzhou) to 14,132 (Hangzhou), a spread of 3.4%. This is the only supplier measure that separates suppliers.
+- **Customers:** 18,033 delivered orders, 36.1 per customer on average. The top 50 customers hold 14.3% of value, so there is no concentration risk.
+- **Not measurable:** fill rate and defect rate, because the PO lines hold only the ordered quantity.
+
+<div align="center">
+<img src="week-07/assets/week7_title.svg" alt="Week 07: Supplier and Customer Analytics" width="900"/>
+</div>
+
+### Open flag: supplier reliability score
+The reliability score in `suppliers.csv` (3 to 5) does not follow the order data. It should not be used as a finding until procurement explains it.
+
+### Week 7 outputs
+
+| File | What it contains |
+|---|---|
+| `week-07/README.md` | Method, results, and limitations |
+| `week-07/results.md` | Results summary with animated charts |
+| `week-07/output/week7_supplier_contribution.csv` | Value, PO, and unit shares per supplier |
+| `week-07/output/week7_supplier_reliability.csv` | On-time rate and lead time per supplier |
+| `week-07/output/week7_supplier_cost_per_unit.csv` | Cost per unit per supplier |
+| `week-07/output/week7_customer_behaviour_delivered.csv` | Orders and value per customer (delivered only) |
+
+</details>
+
+<a id="week-8"></a>
+<details open>
+<summary><h2 style="display:inline">Week 8: Demand forecasting and supplier risk</h2></summary>
+
+
+### Summary
+Week 8 forecasts monthly demand for each of the 180 product-branch series and tests three simple methods on the 2024 holdout. It also checks supplier dependency for products and critical spend.
+
+### Results
+- **Demand:** no strong seasonality (peak-to-trough month ratio 1.19; lag-12 autocorrelation 0.16).
+- **Best method:** simple exponential smoothing (SES), at 34.6% pooled WAPE. Trailing 12-month average 34.8%, naive 47.1%.
+- **Total 2024 demand:** actual 182,814 units; SES forecast 185,756 units (+1.6%).
+- **Product-branch error:** median about 35%, too high for individual order decisions.
+- **Supplier dependency:** no product has more than 50% of its purchase value from one supplier. The largest single-supplier share for any product is 13.9%.
+- **Critical spend:** High-criticality products are about 54% of purchase lines. The highest supplier share of High-criticality spend is 12.9%.
+
+<div align="center">
+<img src="week-08/assets/week8_title.svg" alt="Week 08: Demand Forecasting and Supplier Risk" width="900"/>
+</div>
+
+### Caveat on the 1.6% result
+The forecasts are one-step-ahead: each month uses actual data up to the prior month. A forecast made at the start of 2024 for the full year would be less accurate, so 1.6% is a best case. Testing a full-year-ahead forecast is planned for Week 9.
+
+### Week 8 outputs
+
+| File | What it contains |
+|---|---|
+| `week-08/README.md` | Method, results, and limitations |
+| `week-08/results.md` | Results summary |
+| `week-08/output/week8_monthly_demand_long.csv` | Monthly demand for each series, 2019 to 2024 |
+| `week-08/output/week8_forecast_accuracy_summary.csv` | Pooled WAPE per method |
+| `week-08/output/week8_forecast_accuracy_by_series.csv` | Accuracy per product-branch series |
+| `week-08/output/week8_holdout_forecasts.csv` | 2024 forecasts and actuals for each series |
+| `week-08/output/week8_supplier_dependency_by_product.csv` | Main supplier share per product |
+| `week-08/output/week8_critical_supplier_exposure.csv` | High-criticality spend share by supplier |
+| `week-08/output/week8_kpis.csv` | KPI summary |
+
+</details>
+
 <a id="key-kpis"></a>
 ## Key KPIs
 
-KPIs are calculated from validated source data. No unverified results are reported.
+KPIs are calculated from validated source data. Results marked provisional depend on the stock unit, which CadetX has not yet confirmed.
 
-| Area | KPIs |
-|---|---|
-| Supplier | On-time delivery rate · Fulfilment rate · Average lead time · Defect rate · Reliability score |
-| Inventory | Turnover ratio · Days of inventory on hand · Stockout rate · Dead-stock value · Carrying cost · Reorder-point accuracy |
-| Warehouse | Fulfilment rate · Order cycle time · Backorder rate · Branch utilisation · Fill rate |
-| Finance | Outstanding invoice value · Days sales outstanding · Purchase-order ageing |
-| Forecasting | Forecast accuracy |
+| Area | KPI | Result | Status |
+|---|---|---|---|
+| Inventory | Turnover (average basis) | 0.14x | Confirmed |
+| Inventory | Stock aging over 365 days | 81% of value | Approximate |
+| Warehouse | Throughput | 15,578 units a month | Confirmed |
+| Warehouse | Out-to-in ratio | 5.5% | Confirmed |
+| Warehouse | Overstock pairs | 180 of 180 | Provisional |
+| Supplier | Largest supplier value share | 12.9% | Confirmed |
+| Supplier | Received on expected date | 80.4% | Confirmed |
+| Supplier | Cost per unit spread | 3.4% | Confirmed |
+| Supplier | Fill rate, defect rate | Not measurable | No received quantity or defect data |
+| Customer | Orders per customer | 36.1 | Confirmed |
+| Customer | Top 50 customers' value share | 14.3% | Confirmed |
+| Forecasting | Best method WAPE (SES) | 34.6% | Confirmed |
+| Forecasting | 2024 total forecast error | +1.6% | Confirmed, one-step-ahead |
 
 ## Models to build
 
-- Demand forecasting (statistical and machine-learning methods)
-- Supplier reliability scoring
+- Demand forecasting: SES and trailing average complete; seasonal and full-year-ahead models planned (Week 9)
+- Supplier reliability scoring (blocked: score in source data not supported by order data)
 - Inventory segmentation using ABC analysis
-- Reorder-point and safety-stock estimation
-- Stockout risk prediction
+- Reorder-point and safety-stock estimation (Week 9)
+- Stockout risk prediction (Week 9)
 - Dead-stock identification
 - Inventory optimisation recommendations
 
@@ -337,9 +458,9 @@ python week-03/python/load_to_sql.py --csv-dir data/raw --url "mssql+pyodbc://lo
 
 Then run `week-03/sql/02_validation.sql` in SSMS.
 
-**6. Run the Week 4 and Week 5 analysis**
+**6. Run the Weeks 4 to 8 analysis**
 
-Week 4 and Week 5 were run in Google Colab. Each week's README lists the run order. The scripts in `week-04/` run locally with the CSVs in `data/`.
+Weeks 4 to 8 were run in Google Colab. Each week's README lists the run order and the inputs it needs. Week 8's forecasting reads the Week 8 demand grid, so run Day 2 before Day 3.
 
 **Prerequisites:** Python 3.8 or later, the project dataset (download from the CadetX portal), and, for Week 3, SQL Server with the ODBC Driver 18.
 
@@ -349,17 +470,18 @@ Week 4 and Week 5 were run in Google Colab. Each week's README lists the run ord
 |---|---|
 | Programming | Python |
 | Data analysis | Pandas, NumPy |
+| Forecasting | NumPy (exponential smoothing), pandas |
 | Machine learning | Scikit-learn, Statsmodels |
-| Visualisation | Matplotlib, Seaborn, Power BI |
+| Visualisation | Matplotlib, Seaborn, animated SVG, Power BI |
 | Database | SQL Server, T-SQL, SQLAlchemy |
-| Development | Jupyter Notebook, Google Colab |
+| Development | Jupyter Notebook, Google Colab, GitHub Codespaces |
 | Version control | Git, GitHub |
 
 ## Repository structure
 
 ```
 cadetx-warehouse-analytics/
-├── assets/                    # SVG charts and metrics.json (used by this README)
+├── assets/                    # SVG charts, banner, and roadmap (used by this README)
 ├── data/
 │   ├── raw/                   # the 12 source CSVs (not committed)
 │   └── cleaned/               # generated outputs (not committed)
@@ -370,6 +492,9 @@ cadetx-warehouse-analytics/
 │   └── python/
 ├── week-04/                   # Week 4: product performance and stock health
 ├── week-05/                   # Week 5: turnover, aging, and branch analysis
+├── week-06/                   # Week 6: throughput, space utilisation, overstock flags
+├── week-07/                   # Week 7: supplier and customer analytics (with animated assets)
+├── week-08/                   # Week 8: demand forecasting and supplier risk
 ├── sprint-notes/              # Scrum Master sprint notes for each CadetX week
 ├── .gitignore
 └── README.md
@@ -377,7 +502,7 @@ cadetx-warehouse-analytics/
 
 ## Project progress
 
-Progress is tracked in the roadmap above and in the chart at the top of that section. Add validated charts, model results, and Power BI screenshots as the project develops.
+Progress is tracked in the roadmap above. Add validated charts, model results, and Power BI screenshots as the project develops.
 
 ## Author
 
