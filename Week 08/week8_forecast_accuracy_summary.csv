@@ -1,0 +1,4 @@
+method,pooled_WAPE_pct,mean_series_MAE
+ses,34.57,29.3
+trailing_avg_12,34.84,29.5
+naive,47.1,39.9

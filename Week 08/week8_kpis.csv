@@ -1,0 +1,12 @@
+KPI,Value,Status
+Series forecast,180,Confirmed
+Holdout length (months),12,Confirmed
+Best method (pooled WAPE),ses,Confirmed
+Best method WAPE (%),34.57,Confirmed
+Naive WAPE (%),47.1,Confirmed
+Series won by SES,98,Confirmed
+2024 total actual (units),182814,Confirmed
+2024 total SES forecast (units),185756,Confirmed
+Total forecast error (%),1.6,Confirmed
+"Median series WAPE, SES (%)",35.5,Confirmed
+Product-branch accuracy for single orders,Not reliable,Provisional
